@@ -79,6 +79,19 @@ async function tx(fn) {
   }
 }
 
-const query = (text, params) => pool.query(text, params);
+// Text from outside (trend titles, video titles, model answers) can carry half an emoji (a lone surrogate, e.g. a title
+// cut in the middle) or a NUL character; Postgres refuses both ("invalid input syntax for type json"), which stopped
+// every self-learning cycle from 2026-11-23. Every value is cleaned before it is sent; nothing else changes.
+function cleanParam(v) {
+  if (typeof v === "string") return v.toWellFormed().replace(/\u0000/g, "");
+  if (Array.isArray(v)) return v.map(cleanParam);
+  if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) {
+    const out = {};
+    for (const [k, x] of Object.entries(v)) out[cleanParam(k)] = cleanParam(x);
+    return out;
+  }
+  return v; // numbers, null, Date, Buffer, typed arrays (vectors) stay as they are
+}
+const query = (text, params) => pool.query(text, params && params.map(cleanParam));
 
-module.exports = { pool, initDb, tx, query, get configured() { return Boolean(pool); } };
+module.exports = { pool, initDb, tx, query, cleanParam, get configured() { return Boolean(pool); } };

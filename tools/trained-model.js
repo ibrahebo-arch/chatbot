@@ -84,4 +84,4 @@ const log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace(
     console.error("usage: node tools/trained-model.js <cycle|youtube-gemini|youtube-cc|inbox|review|pending|approve|reject|stats|report> …");
     process.exitCode = 1;
   }
-})().catch((e) => { log("ERR", e.message); process.exitCode = 1; }).finally(() => db.pool && db.pool.end());
+})().catch((e) => { log("ERR", e.message, e.detail || "", e.where || ""); process.exitCode = 1; }).finally(() => db.pool && db.pool.end());
